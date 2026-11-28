@@ -132,6 +132,45 @@
     }
   });
 
+  /* تمييز التبويب الحالي في الشريط السفلي */
+  var here = (location.pathname.split("/").pop() || "index.html");
+  document.querySelectorAll(".tabbar a").forEach(function (a) {
+    var h = a.getAttribute("href");
+    var isArticle = here.indexOf("article-") === 0;
+    if (h === here) a.classList.add("is-active");
+    else if (isArticle) {
+      var cur = document.querySelector(".breadcrumb a[href^='category-']");
+      if (cur && cur.getAttribute("href") === h) a.classList.add("is-active");
+    }
+  });
+
+  /* البحث في المقالات */
+  var searchInput = document.querySelector("#site-search");
+  var resultsBox = document.querySelector("#search-results");
+  if (searchInput && resultsBox && window.MIDAD_ARTICLES) {
+    var norm = function (s) {
+      return s.replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").toLowerCase();
+    };
+    var render = function () {
+      var q = norm(searchInput.value.trim());
+      if (q.length < 2) { resultsBox.hidden = true; resultsBox.innerHTML = ""; return; }
+      var words = q.split(/\s+/);
+      var hits = window.MIDAD_ARTICLES.filter(function (a) {
+        var hay = norm(a.t + " " + a.c);
+        return words.every(function (w) { return hay.indexOf(w) > -1; });
+      }).slice(0, 8);
+      resultsBox.innerHTML = hits.length
+        ? hits.map(function (a) { return '<a href="' + a.u + '"><small>' + a.c + '</small>' + a.t + '</a>'; }).join("")
+        : '<div class="none">لا توجد نتائج مطابقة، جرّب كلمة أخرى.</div>';
+      resultsBox.hidden = false;
+    };
+    searchInput.addEventListener("input", render);
+    searchInput.addEventListener("focus", render);
+    document.addEventListener("click", function (e) {
+      if (!e.target.closest(".search-box")) resultsBox.hidden = true;
+    });
+  }
+
   /* سنة التذييل التلقائية */
   var yearEl = document.querySelector("#current-year");
   if (yearEl) yearEl.textContent = new Date().getFullYear();
